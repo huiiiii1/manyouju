@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>老年情绪倾诉邮箱装置 · 触控屏交互原型</title>
+<style>
+:root{
+  --green:#7A9C7A; --deep:#4E6E4E; --soft:#EBF2E8;
+  --cream:#FBF8F0; --card:#FFFDF8; --ink:#2E312C; --muted:#6E7268;
+  --line:#DCE4D5; --orange:#E0A074; --shadow:0 6px 16px rgba(60,75,55,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{font-family:"PingFang SC","Microsoft YaHei","Heiti SC","Hiragino Sans GB",sans-serif;background:#DDE2DA;color:var(--ink);overflow:hidden;}
+
+/* 舞台 + 装置外框 */
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.device{width:1020px;height:830px;position:relative;flex:none;transform-origin:center center;
+  background:linear-gradient(155deg,#5b625a,#3e453e);border-radius:30px;padding:44px 30px 26px;
+  box-shadow:0 30px 70px rgba(0,0,0,.38),inset 0 2px 0 rgba(255,255,255,.12);}
+.brand{position:absolute;top:13px;left:0;right:0;text-align:center;color:#dbe2d7;font-size:15px;letter-spacing:4px;font-weight:700;}
+.screen{width:960px;height:720px;position:relative;overflow:hidden;border-radius:14px;
+  background:var(--cream);box-shadow:inset 0 0 0 2px #2b302b,0 8px 22px rgba(0,0,0,.42);}
+.foot{color:#c6cec3;font-size:13px;text-align:center;margin-top:12px;letter-spacing:1px;}
+
+/* 页面视图 */
+.view{position:absolute;inset:0;display:none;flex-direction:column;gap:16px;padding:32px 46px 28px;
+  background:var(--cream);background-image:radial-gradient(#EDE6D6 .7px,transparent .7px);background-size:18px 18px;}
+.view.on{display:flex;animation:in .32s ease both;}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.vtop{display:flex;align-items:center;justify-content:space-between;flex:none;}
+.vtop .ttl{font-size:36px;font-weight:800;color:var(--deep);line-height:1.2;}
+.back{font-size:20px;font-weight:700;color:var(--deep);background:#fff;border:2px solid var(--green);
+  border-radius:30px;padding:8px 18px;cursor:pointer;white-space:nowrap;}
+.back:active{transform:scale(.96);}
+.sub{font-size:22px;color:var(--muted);margin-top:-8px;flex:none;}
+.grow{flex:1;min-height:0;display:flex;flex-direction:column;gap:16px;}
+.center{align-items:center;justify-content:center;text-align:center;}
+.big{font-size:46px;font-weight:800;color:var(--deep);line-height:1.3;}
+.mid{font-size:30px;font-weight:700;color:var(--deep);}
+
+/* 按钮 */
+.btn{min-height:92px;border-radius:20px;background:var(--green);color:#fff;font-size:34px;font-weight:800;
+  display:flex;align-items:center;gap:20px;padding:0 30px;border:none;cursor:pointer;box-shadow:var(--shadow);width:100%;
+  font-family:inherit;transition:transform .08s;}
+.btn svg{width:46px;height:46px;flex:none;}
+.btn.outline{background:#fff;color:var(--deep);border:3px solid var(--green);box-shadow:none;}
+.btn.sm{min-height:76px;font-size:26px;border-radius:16px;padding:0 22px;}
+.btn.sm svg{width:36px;height:36px;}
+.btn:active{transform:scale(.98);}
+.row{display:flex;gap:18px;}
+.row>*{flex:1;}
+
+/* 卡片 / 提示 */
+.paper{background:#FFFDF4;border:2px solid #E7DFC9;border-radius:16px;padding:24px 28px;font-size:26px;line-height:1.65;color:var(--ink);}
+.msgcard{background:#fff;border:2px solid var(--line);border-radius:16px;padding:20px 24px;display:flex;gap:18px;align-items:flex-start;}
+.msgcard svg{width:40px;height:40px;flex:none;color:var(--green);}
+.msgname{font-size:22px;font-weight:800;color:var(--deep);}
+.msgtext{font-size:24px;line-height:1.5;margin-top:6px;}
+.msgtime{font-size:18px;color:var(--muted);text-align:right;}
+.tipbar{background:var(--green);color:#fff;border-radius:14px;padding:14px;text-align:center;font-size:24px;font-weight:700;flex:none;}
+.notice{background:var(--soft);border:2px solid var(--green);border-radius:14px;padding:16px 20px;font-size:22px;color:var(--deep);font-weight:700;flex:none;}
+.footnote{font-size:18px;color:var(--muted);text-align:center;flex:none;}
+.tagpill{display:inline-block;background:var(--orange);color:#fff;border-radius:20px;padding:4px 14px;font-size:18px;font-weight:800;}
+.storytext{font-size:27px;line-height:1.7;color:var(--ink);margin-top:12px;overflow-y:auto;}
+textarea{width:100%;flex:1;min-height:170px;border:3px solid var(--line);border-radius:16px;background:#fff;
+  padding:20px;font-size:26px;font-family:inherit;color:var(--ink);resize:none;line-height:1.5;}
+textarea::placeholder{color:#7E8478;}
+
+/* 刷卡区 */
+.tap{width:360px;height:235px;margin:6px auto;flex:none;border:3px dashed var(--green);border-radius:22px;
+  background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;position:relative;}
+.tap:active{transform:scale(.98);}
+.tap .pulse{position:absolute;inset:0;border:3px solid var(--green);border-radius:22px;animation:pulse 2.4s ease-out infinite;}
+@keyframes pulse{0%{transform:scale(.93);opacity:.85}100%{transform:scale(1.09);opacity:0}}
+.tap svg{width:74px;height:56px;color:var(--deep);}
+.tap .lbl{font-size:24px;font-weight:800;color:var(--deep);}
+
+/* 成功页图标 */
+.okicon{width:120px;height:120px;flex:none;}
+.okicon circle{fill:var(--soft);stroke:var(--green);stroke-width:3;}
+.okicon path{stroke:var(--green);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;fill:none;}
+
+/* 插图 */
+.illus{width:150px;height:130px;flex:none;color:var(--deep);}
+
+/* 输入区标题 */
+.fieldlbl{font-size:26px;font-weight:800;color:var(--deep);flex:none;}
+
+/* 提示气泡 */
+.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%) translateY(20px);
+  background:var(--deep);color:#fff;font-size:20px;font-weight:700;padding:14px 26px;border-radius:30px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:var(--shadow);max-width:80vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.rotate-tip{display:none;}
+
+@media (max-width:640px) and (orientation:portrait){
+  .rotate-tip{display:block;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+    background:rgba(46,49,44,.9);color:#fff;font-size:13px;padding:8px 16px;border-radius:20px;white-space:nowrap;z-index:98;}
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="device" id="device">
+    <div class="brand">社区情绪倾诉邮箱 · 触控终端</div>
+    <div class="screen" id="screen">
+
+      <!-- 1 待机引导页 -->
+      <section class="view on" data-view="idle">
+        <div class="grow center">
+          <div class="big">请刷卡开始使用</div>
+          <div class="sub" style="margin-top:-4px;">社区身份卡贴近刷卡区</div>
+          <div class="tap" data-act="swipe">
+            <div class="pulse"></div>
+            <svg viewBox="0 0 80 60" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+              <rect x="4" y="6" width="48" height="34" rx="5"/><circle cx="18" cy="20" r="5"/><path d="M12,33 h24"/>
+              <path d="M60,14 a18,18 0 0 1 0,26 M68,8 a26,26 0 0 1 0,38" stroke="#8FB08F"/>
+            </svg>
+            <div class="lbl">轻触此处刷卡 →</div>
+          </div>
+          <div class="tipbar" style="width:78%;">刷卡后进入主菜单</div>
+          <div class="footnote">首次使用请先领取身份卡</div>
+        </div>
+      </section>
+
+      <!-- 2 主功能首页 -->
+      <section class="view" data-view="home">
+        <div class="vtop"><div class="ttl">你想做什么？</div><div class="back" data-go="exit">↩ 返回待机</div></div>
+        <div class="sub">请选择一个功能开始</div>
+        <div class="grow">
+          <button class="btn" data-go="inbox">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2,7 l10,7 10,-7"/></svg>收回信</button>
+          <button class="btn" data-go="stories">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4,5 h7 a3,3 0 0 1 3,3 v11 a3,3 0 0 0 -3,-3 H4 z"/><path d="M20,5 h-3 a3,3 0 0 0 -3,3 v11 a3,3 0 0 1 3,-3 h3 z"/></svg>看别人的故事</button>
+          <button class="btn" data-go="deliver">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3,10 h18 v4 h-18 z"/><path d="M6,14 v7 h12 v-7"/><path d="M10,7 h4 l1,3 h-6 z"/></svg>投递我的心事</button>
+        </div>
+        <div class="footnote" id="remain">今日还可投递 1 次</div>
+      </section>
+
+      <!-- 3 收回信页面 -->
+      <section class="view" data-view="inbox">
+        <div class="vtop"><div class="ttl">收回信</div><div class="back" data-go="home">↩ 返回首页</div></div>
+        <div class="grow" id="inboxB">
+          <div class="mid">你收到一封回信</div>
+          <div class="msgcard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2,7 l10,7 10,-7"/></svg>
+            <div><div class="msgname">来自一位读者</div><div class="msgtext">谢谢你愿意把心事说出来。这里有人愿意听你。</div></div>
+          </div>
+          <div class="msgtime">今天 09:20 收到</div>
+          <button class="btn sm" data-act="read" style="margin-top:auto;">查看详情 →</button>
+        </div>
+        <div class="grow center" id="inboxA" style="display:none;">
+          <div class="big">暂时还没有回信</div>
+          <div class="sub" style="margin-top:-6px;">请稍后再来看看</div>
+        </div>
+        <button class="btn sm outline" data-go="home">↩ 返回首页</button>
+      </section>
+
+      <!-- 4 回信详情页 -->
+      <section class="view" data-view="detail">
+        <div class="vtop"><div class="ttl">回信详情</div><div class="back" data-go="home">↩ 返回</div></div>
+        <div class="grow">
+          <div class="paper">你好，谢谢你愿意分享自己的心情。这里有人认真听你说。</div>
+          <div class="notice">本封信仅可查看一次</div>
+        </div>
+        <button class="btn" data-go="home">↩ 返回首页</button>
+      </section>
+
+      <!-- 5 看别人的故事 -->
+      <section class="view" data-view="stories">
+        <div class="vtop"><div class="ttl">看别人的故事</div><div class="back" data-go="home">↩ 返回首页</div></div>
+        <div class="sub">随机展示一篇匿名故事</div>
+        <div class="grow">
+          <div class="paper" style="flex:1;overflow-y:auto;">
+            <span class="tagpill">匿名故事</span>
+            <div class="storytext" id="storyText"></div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn sm" data-go="write">写回信</button>
+          <button class="btn sm outline" data-go="home">返回首页</button>
+          <button class="btn sm outline" data-act="next-story">换一篇</button>
+        </div>
+      </section>
+
+      <!-- 6 写回信 -->
+      <section class="view" data-view="write">
+        <div class="vtop"><div class="ttl">写回信</div><div class="back" data-go="home">↩ 返回首页</div></div>
+        <div class="sub">每篇故事只能回复一次</div>
+        <div class="fieldlbl">我想对你说：</div>
+        <textarea id="replyInput" placeholder="在这里写下温暖的话……"></textarea>
+        <div class="row">
+          <button class="btn sm" data-act="send">确认发送</button>
+          <button class="btn sm outline" data-go="home">返回首页</button>
+        </div>
+        <div class="footnote">请用温暖的话回应</div>
+      </section>
+
+      <!-- 7 回信成功 -->
+      <section class="view" data-view="okWrite">
+        <div class="grow center">
+          <div class="big">回信成功</div>
+          <svg class="okicon" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M28,52 l14,14 32,-34"/></svg>
+          <div class="paper" style="width:80%;">对方可能会收到你的温暖回应</div>
+          <button class="btn sm" data-go="home" style="width:64%;margin-top:8px;">↩ 返回首页</button>
+        </div>
+      </section>
+
+      <!-- 8 投递心事确认 -->
+      <section class="view" data-view="deliver">
+        <div class="vtop"><div class="ttl">投递我的心事</div><div class="back" data-go="home">↩ 返回首页</div></div>
+        <div class="sub">请将信件放入投信口</div>
+        <div class="grow center">
+          <svg class="illus" viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round">
+            <rect x="12" y="10" width="56" height="70" rx="8"/><rect x="8" y="4" width="64" height="14" rx="5"/>
+            <path d="M28,34 h24"/><circle cx="40" cy="56" r="6"/>
+            <rect x="62" y="44" width="26" height="18" rx="2"/><path d="M62,44 l13,10 13,-10"/>
+            <path d="M80,28 a14,14 0 0 1 0,14" stroke="#E0A074"/>
+          </svg>
+          <div class="mid">确认投递吗？</div>
+        </div>
+        <div class="row">
+          <button class="btn sm" data-act="deliver">确认投递</button>
+          <button class="btn sm outline" data-go="home">取消</button>
+        </div>
+      </section>
+
+      <!-- 9 投递成功 -->
+      <section class="view" data-view="okDeliver">
+        <div class="grow center">
+          <div class="big">投递成功</div>
+          <svg class="illus" viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" style="width:170px;height:130px;">
+            <path d="M14,26 h44 v54 h-44 z"/><rect x="10" y="18" width="52" height="12" rx="5"/>
+            <rect x="48" y="44" width="26" height="18" rx="2" fill="#EBF2E8"/><path d="M48,44 l13,10 13,-10"/>
+            <path d="M72,24 l16,-14 10,12 -16,14 z"/><path d="M82,40 l12,-10" stroke="#E0A074"/>
+          </svg>
+          <div class="paper" style="width:82%;text-align:center;">24 小时内会收到回信</div>
+          <div class="footnote">请取好您的身份卡</div>
+          <button class="btn sm" data-go="home" style="width:64%;margin-top:8px;">↩ 返回首页</button>
+        </div>
+      </section>
+
+      <!-- 10 结束退出 -->
+      <section class="view" data-view="exit">
+        <div class="grow center">
+          <div class="big" style="font-size:40px;">操作完成，<br>请取好您的卡</div>
+          <svg class="illus" viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="8" y="10" width="52" height="34" rx="5"/><circle cx="23" cy="24" r="5"/><path d="M16,38 h20"/>
+            <path d="M66,58 q7,-10 14,0 M72,50 q7,-10 14,0"/><path d="M72,66 v-14 l-5,5 M72,52 l5,5"/>
+          </svg>
+          <div class="tipbar" style="width:80%;">欢迎下次再来</div>
+          <div class="footnote" id="cd">10 秒后返回待机页</div>
+          <button class="btn sm outline" data-go="idle" style="width:56%;margin-top:6px;">立即返回待机</button>
+        </div>
+      </section>
+
+    </div>
+    <div class="foot">横向装置屏 · 点击屏幕按钮即可操作 · 横屏体验更佳</div>
+  </div>
+</div>
+
+<div class="rotate-tip">↻ 将手机横过来，体验更佳</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var stories = [
+    "今天去了菜市场，看到很多老朋友，心里很高兴。但回到家，还是觉得安静。",
+    "楼下的桂花开了，香味飘进窗里。我想起年轻时也种过一棵，不知道还在不在。",
+    "孙女打电话来，说想念我做的红烧肉。我笑着答应了，挂了电话却坐了很久。",
+    "这几天睡得不太好。早上散步时，看见一只猫在晒太阳，忽然觉得也没那么累。"
+  ];
+  var state = { view:'idle', hasLetter:true, remain:1, storyIdx:0, countdown:null };
+  var screen = document.getElementById('screen');
+  var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
+  var VIEWS = views.map(function(v){ return v.getAttribute('data-view'); });
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2300);
+  }
+
+  function stopCountdown(){
+    if(state.countdown){ clearInterval(state.countdown); state.countdown = null; }
+  }
+  function startCountdown(){
+    stopCountdown();
+    var n = 10;
+    var el = document.getElementById('cd');
+    el.textContent = n + ' 秒后返回待机页';
+    state.countdown = setInterval(function(){
+      n--;
+      if(n <= 0){ stopCountdown(); go('idle'); return; }
+      el.textContent = n + ' 秒后返回待机页';
+    }, 1000);
+  }
+
+  function render(){
+    views.forEach(function(v){
+      v.classList.toggle('on', v.getAttribute('data-view') === state.view);
+    });
+    document.getElementById('inboxB').style.display = state.hasLetter ? 'flex' : 'none';
+    document.getElementById('inboxA').style.display = state.hasLetter ? 'none' : 'flex';
+    document.getElementById('remain').textContent = '今日还可投递 ' + state.remain + ' 次';
+    document.getElementById('storyText').textContent = stories[state.storyIdx];
+    if(state.view === 'exit'){ startCountdown(); } else { stopCountdown(); }
+  }
+
+  function go(v){
+    if(VIEWS.indexOf(v) === -1) return;
+    state.view = v;
+    render();
+  }
+
+  function doAct(a){
+    if(a === 'swipe'){
+      go('home');
+    } else if(a === 'read'){
+      state.hasLetter = false;
+      go('detail');
+    } else if(a === 'next-story'){
+      state.storyIdx = (state.storyIdx + 1) % stories.length;
+      render();
+    } else if(a === 'send'){
+      var val = document.getElementById('replyInput').value.trim();
+      if(!val){ toast('请先写几句话，再发送'); return; }
+      document.getElementById('replyInput').value = '';
+      go('okWrite');
+    } else if(a === 'deliver'){
+      if(state.remain <= 0){ toast('今日已投递，明天再来吧'); return; }
+      state.remain--;
+      go('okDeliver');
+    }
+  }
+
+  screen.addEventListener('click', function(e){
+    var g = e.target.closest('[data-go]');
+    if(g){ go(g.getAttribute('data-go')); return; }
+    var a = e.target.closest('[data-act]');
+    if(a){ doAct(a.getAttribute('data-act')); }
+  });
+
+  function fit(){
+    var device = document.getElementById('device');
+    var availW = window.innerWidth - 20;
+    var availH = window.innerHeight - 20;
+    var s = Math.min(availW / 1020, availH / 830);
+    if(s > 1.1) s = 1.1;
+    device.style.transform = 'scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  var hv = location.hash.replace('#','');
+  if(VIEWS.indexOf(hv) !== -1) state.view = hv;
+  render();
+})();
+</script>
+</body>
+</html>
